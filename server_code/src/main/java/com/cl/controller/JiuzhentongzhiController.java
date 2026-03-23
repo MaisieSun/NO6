@@ -191,7 +191,67 @@ public class JiuzhentongzhiController {
         return R.ok();
     }
     
-	
+    /**
+     * 重试发送通知
+     */
+    @RequestMapping("/retry")
+    @SysLog("重试发送通知")
+    public R retry(@RequestBody Long id){
+        JiuzhentongzhiEntity notification = jiuzhentongzhiService.selectById(id);
+        if(notification == null) {
+            return R.error("通知不存在");
+        }
+        
+        // 尝试重新发送通知
+        boolean sendSuccess = false;
+        String errorMessage = "";
+        
+        try {
+            // 这里可以添加实际的通知发送逻辑，比如短信、邮件等
+            // 模拟发送过程
+            // sendSuccess = sendSms(notification.getShouji(), notification.getTongzhibeizhu());
+            
+            // 模拟发送成功
+            sendSuccess = true;
+            
+            if (sendSuccess) {
+                notification.setTongzhizhuangtai(1); // 1-发送成功
+                notification.setShibaiyuanyin(null);
+            } else {
+                notification.setTongzhizhuangtai(2); // 2-发送失败
+                notification.setShibaiyuanyin("发送失败");
+            }
+        } catch (Exception e) {
+            sendSuccess = false;
+            errorMessage = e.getMessage();
+            notification.setTongzhizhuangtai(2); // 2-发送失败
+            notification.setShibaiyuanyin(errorMessage);
+        } finally {
+            // 更新通知状态和重试次数
+            notification.setChongshicishu(notification.getChongshicishu() + 1);
+            jiuzhentongzhiService.updateById(notification);
+            
+            // 如果发送失败，记录到系统日志
+            if (!sendSuccess) {
+                // 这里可以添加系统日志记录
+                System.err.println("通知重试发送失败: " + errorMessage);
+            }
+        }
+        
+        return R.ok();
+    }
+    
+    /**
+     * 模拟发送短信
+     */
+    private boolean sendSms(String phone, String message) {
+        // 实际项目中这里会调用短信服务商的API
+        // 模拟发送过程
+        System.out.println("发送短信到 " + phone + ": " + message);
+        return true; // 模拟发送成功
+    }
+
+
 
 
 
