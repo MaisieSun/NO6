@@ -139,6 +139,41 @@
 						{{scope.row.tongzhibeizhu}}
 					</template>
 				</el-table-column>
+				<el-table-column min-width="140"
+					:resizable='true'
+					:sortable='true'
+					align="left"
+					header-align="left"
+					prop="tongzhizhuangtai"
+					label="通知状态">
+					<template #default="scope">
+						<el-tag v-if="scope.row.tongzhizhuangtai === 0" type="warning">待发送</el-tag>
+						<el-tag v-else-if="scope.row.tongzhizhuangtai === 1" type="success">发送成功</el-tag>
+						<el-tag v-else-if="scope.row.tongzhizhuangtai === 2" type="danger">发送失败</el-tag>
+					</template>
+				</el-table-column>
+				<el-table-column min-width="140"
+					:resizable='true'
+					:sortable='true'
+					align="left"
+					header-align="left"
+					prop="shibaiyuanyin"
+					label="失败原因">
+					<template #default="scope">
+						{{scope.row.shibaiyuanyin || '-'}}
+					</template>
+				</el-table-column>
+				<el-table-column min-width="140"
+					:resizable='true'
+					:sortable='true'
+					align="left"
+					header-align="left"
+					prop="chongshicishu"
+					label="重试次数">
+					<template #default="scope">
+						{{scope.row.chongshicishu || 0}}
+					</template>
+				</el-table-column>
 				<el-table-column label="操作" width="300" :resizable='true' :sortable='true' align="left" header-align="left">
 					<template #default="scope">
 						<el-button class="view_btn" type="info" v-if=" btnAuth('jiuzhentongzhi','查看')" @click="infoClick(scope.row.id)">
@@ -149,9 +184,12 @@
 							<i class="iconfont icon-xiugai5"></i>
 							修改						</el-button>
 						<el-button class="del_btn" type="danger" @click="delClick(scope.row.id)"  v-if="btnAuth('jiuzhentongzhi','删除')">
-							<i class="iconfont icon-shanchu4"></i>
-							删除						</el-button>
-						<el-button class="cross_btn" v-if="btnAuth('jiuzhentongzhi','签到')" type="success" @click="jiuzhenqiandaoCrossAddOrUpdateHandler(scope.row,'cross','','','','')">
+						<i class="iconfont icon-shanchu4"></i>
+						删除					</el-button>
+					<el-button class="retry_btn" type="warning" v-if="scope.row.tongzhizhuangtai === 2" @click="retryClick(scope.row.id)">
+						<i class="iconfont icon-shuaxin1"></i>
+						重试					</el-button>
+					<el-button class="cross_btn" v-if="btnAuth('jiuzhentongzhi','签到')" type="success" @click="jiuzhenqiandaoCrossAddOrUpdateHandler(scope.row,'cross','','','','')">
 							<i class="iconfont icon-dingdan3"></i>
 							签到
 						</el-button>
@@ -276,6 +314,24 @@
 				data: ids.value
 			}).then(res => {
 				context?.$toolUtil.message('删除成功', 'success',()=>{
+					getList()
+				})
+			})
+		}).catch(_ => {})
+	}
+	//重试发送通知
+	const retryClick = (id) => {
+		ElMessageBox.confirm('确定要重试发送该通知吗？', '提示', {
+			confirmButtonText: '是',
+			cancelButtonText: '否',
+			type: 'warning',
+		}).then(() => {
+			context.$http({
+				url: `${tableName}/retry`,
+				method: 'post',
+				data: id
+			}).then(res => {
+				context?.$toolUtil.message('重试发送成功', 'success',()=>{
 					getList()
 				})
 			})

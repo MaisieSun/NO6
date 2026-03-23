@@ -29,6 +29,8 @@ import com.cl.entity.view.YishengyuyueView;
 
 import com.cl.service.YishengyuyueService;
 import com.cl.service.TokenService;
+import com.cl.service.JiuzhentongzhiService;
+import com.cl.entity.JiuzhentongzhiEntity;
 import com.cl.utils.PageUtils;
 import com.cl.utils.R;
 import com.cl.utils.MPUtil;
@@ -141,6 +143,9 @@ public class YishengyuyueController {
 
 
 
+    @Autowired
+    private JiuzhentongzhiService jiuzhentongzhiService;
+
     /**
      * 后端保存
      */
@@ -149,6 +154,8 @@ public class YishengyuyueController {
     public R save(@RequestBody YishengyuyueEntity yishengyuyue, HttpServletRequest request){
     	//ValidatorUtils.validateEntity(yishengyuyue);
         yishengyuyueService.insert(yishengyuyue);
+        // 预约成功后立即发送通知
+        sendNotification(yishengyuyue);
         return R.ok();
     }
     
@@ -160,7 +167,75 @@ public class YishengyuyueController {
     public R add(@RequestBody YishengyuyueEntity yishengyuyue, HttpServletRequest request){
     	//ValidatorUtils.validateEntity(yishengyuyue);
         yishengyuyueService.insert(yishengyuyue);
+        // 预约成功后立即发送通知
+        sendNotification(yishengyuyue);
         return R.ok();
+    }
+    
+    /**
+     * 发送预约通知
+     */
+    private void sendNotification(YishengyuyueEntity yishengyuyue) {
+        // 创建通知实体
+        JiuzhentongzhiEntity notification = new JiuzhentongzhiEntity();
+        notification.setTongzhibianhao(String.valueOf(System.currentTimeMillis()));
+        notification.setYishengzhanghao(yishengyuyue.getYishengzhanghao());
+        notification.setDianhua(yishengyuyue.getDianhua());
+        notification.setJiuzhenshijian(yishengyuyue.getJiuzhenshijian());
+        notification.setTongzhishijian(new Date());
+        notification.setZhanghao(yishengyuyue.getZhanghao());
+        notification.setShouji(yishengyuyue.getShouji());
+        notification.setTongzhibeizhu("预约成功，请注意按时就诊");
+        notification.setTongzhizhuangtai(0); // 0-待发送
+        notification.setChongshicishu(0);
+        notification.setAddtime(new Date());
+        
+        // 保存通知
+        jiuzhentongzhiService.insert(notification);
+        
+        // 尝试发送通知
+        boolean sendSuccess = false;
+        String errorMessage = "";
+        
+        try {
+            // 这里可以添加实际的通知发送逻辑，比如短信、邮件等
+            // 模拟发送过程
+            // sendSuccess = sendSms(notification.getShouji(), notification.getTongzhibeizhu());
+            
+            // 模拟发送成功
+            sendSuccess = true;
+            
+            if (sendSuccess) {
+                notification.setTongzhizhuangtai(1); // 1-发送成功
+            } else {
+                notification.setTongzhizhuangtai(2); // 2-发送失败
+                notification.setShibaiyuanyin("发送失败");
+            }
+        } catch (Exception e) {
+            sendSuccess = false;
+            errorMessage = e.getMessage();
+            notification.setTongzhizhuangtai(2); // 2-发送失败
+            notification.setShibaiyuanyin(errorMessage);
+        } finally {
+            // 更新通知状态
+            jiuzhentongzhiService.updateById(notification);
+            
+            // 如果发送失败，记录到系统日志
+            if (!sendSuccess) {
+                // 这里可以添加系统日志记录
+                System.err.println("通知发送失败: " + errorMessage);
+            }
+        }
+    }
+    
+    /**
+     * 模拟发送短信
+     */
+    private boolean sendSms(String phone, String message) {
+        // 实际项目中这里会调用短信服务商的API
+        // 模拟发送过程
+        System.out.println("发送短信到 " + phone + ": " + message);
+        return true; // 模拟发送成功
     }
 
 
